@@ -46,12 +46,48 @@ static uint32_t st_crc32(const void *p, uint32_t n)   /* zlib CRC-32, 4 bits per
     return ~c;
 }
 
+#if BOARD_SMK37
+/* SMK-37 flash store: OBJ_PROJ (0x9D000), OBJ_PANEL (0x9F000), songs 0..2 in FL_DATA
+ * (0xA1000..0xAEFFF + 0xB0000..0xB9FFF), owner tag at 0xAF000, songs 3..7 in FL_SMP (0xC2000..0xE9FFF).
+ * Never near BTIF/trimdat (0xC0000..0xC1FFF), USR (0xF4000..0xFDFFF), or key_mac (0xFF000). */
+#define ST_OWNER_OFF 0xAF000u
+static uint32_t st_sector(uint32_t obj, uint32_t copy)
+{
+    uint32_t c = copy & 1u;
+    if (obj == OBJ_PROJ)  return 0x9D000u + c * ST_SECTOR;
+    if (obj == OBJ_PANEL) return 0x9F000u + c * ST_SECTOR;
+    if (obj >= OBJ_SONG0) {
+        uint32_t idx = obj - OBJ_SONG0;
+        if (idx < 7u)  return 0xA1000u + (idx * 2u + c) * ST_SECTOR;
+        if (idx < 12u) return 0xB0000u + ((idx - 7u) * 2u + c) * ST_SECTOR;
+        return 0xC2000u + ((idx - 12u) * 2u + c) * ST_SECTOR;
+    }
+    return 0x9D000u + c * ST_SECTOR;
+}
+static void st_owner_check(void)
+{
+    static const uint8_t WANT[16] = {'S','M','K','3','7','D','A','T','A','M','I','N','1',0,0,0};
+    uint8_t got[16];
+    uint32_t i, same = 1;
+    if (st_read(ST_OWNER_OFF, got, 16))
+        return;
+    for (i = 0; i < 16u; i++)
+        same &= (got[i] == WANT[i]);
+    if (same)
+        return;
+    st_erase(0x9D000u); st_erase(0x9E000u);
+    st_erase(0x9F000u); st_erase(0xA0000u);
+    st_erase(ST_OWNER_OFF);
+    st_prog(ST_OWNER_OFF, WANT, 16);
+}
+#else
 static uint32_t st_sector(uint32_t obj, uint32_t copy)  /* flash offset of copy A (0) / B (1) */
 {
     if (obj >= OBJ_SONG0)                       /* MIN-1's songs: from 0x97000, two sectors each */
         return 0x97000u + (obj - OBJ_SONG0) * 2u * ST_SECTOR + copy * ST_SECTOR;
     return (obj == OBJ_PANEL ? 0xDC000u : 0xFC000u) + copy * ST_SECTOR;
 }
+#endif
 
 static uint8_t st_buf[ST_PAYLOAD_MAX] __attribute__((aligned(4)));
 

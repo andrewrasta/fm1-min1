@@ -5,9 +5,18 @@
  * label in turn; the table is kept in flash (OBJ_PANEL) and in .noinit. */
 static const char *const B_NAME[NB] = {"FX", "SEL", "ENV", "LFO", "EDIT", "GLO", "HOME", "SAVE",
                                         "ARP", "SEQ", "PLAY", "REC", "OCT-", "OCT+"};
+#if BOARD_SMK37
+static const char *const E_NAME[NE] = {"SELECT", "ALGORITHM", "PRESETS", "K5", "K6", "K7", "K8"};
+#define PANEL_MAGIC 0x534D4B31u          /* "SMK1": SMK-37 18-button / 8-encoder layout */
+#define PANEL_NBTN 18u
+#define PANEL_NENC 8u
+#else
 static const char *const E_NAME[NE] = {"SELECT", "ALGORITHM", "PRESETS", "KNOB 1", "KNOB 2",
                                         "KNOB 3", "KNOB 4"};
 #define PANEL_MAGIC 0x50414E35u          /* "PAN5": Felucca's layout, so its calibration stays valid */
+#define PANEL_NBTN 14u
+#define PANEL_NENC 7u
+#endif
 
 typedef struct {
     uint32_t magic;
@@ -19,8 +28,13 @@ panel_t panel __attribute__((section(".noinit")));
 
 static const panel_t PANEL_DEFAULT = {
     PANEL_MAGIC,
+#if BOARD_SMK37
+    {14, 8, 13, 7, 11, 10, 12, 9, 6, 15, 16, 17, 4, 5},
+    {1, 2, 3, 4, 5, 6, 7},
+#else
     {2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 0, 1},
     {0, 1, 6, 2, 3, 4, 5},
+#endif
     {1, 1, 1, 1, 1, 1, 1},
 };
 
@@ -28,9 +42,9 @@ static int panel_valid(const panel_t *p)
 {
     uint32_t i, ok = p->magic == PANEL_MAGIC;
     for (i = 0; ok && i < NB; i++)
-        ok = p->btn[i] < 14u;
+        ok = p->btn[i] < PANEL_NBTN;
     for (i = 0; ok && i < NE; i++)
-        ok = p->enc[i] < 7u && (p->dir[i] == 1 || p->dir[i] == -1);
+        ok = p->enc[i] < PANEL_NENC && (p->dir[i] == 1 || p->dir[i] == -1);
     return (int)ok;
 }
 

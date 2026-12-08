@@ -25,6 +25,25 @@ int32_t plat_enc(int role)
 static volatile uint32_t master_q12 = 2048;
 uint32_t plat_master(void) { return master_q12; }
 
+#if BOARD_SMK37
+static void led_pos_init(void) {}
+static uint8_t glow_on = 1, play_red;
+void plat_glow(int on) { glow_on = (uint8_t)(on != 0); }
+void plat_play_red(int red) { play_red = (uint8_t)(red != 0); }
+void plat_leds(uint32_t buttons, uint32_t keys)
+{
+    uint32_t i;
+    (void)glow_on; (void)play_red;
+    for (i = 0; i < NB; i++)
+        fm1_led_key(panel.btn[i], (int)((buttons >> i) & 1u));
+    /* Mirror active keys onto the 16 RGB performance pads */
+    for (i = 0; i < 16u; i++) {
+        uint8_t on = (uint8_t)((keys >> i) & 1u);
+        padled_set(i, on ? 16 : 2, on ? 48 : 3, on ? 60 : 6);
+    }
+    padled_flush();
+}
+#else
 /* LEDs: the picture is built off-line and copied one byte per column (Felucca: clearing
  * and relighting would let the 10 kHz scan catch the dark gap and flicker) */
 static uint8_t led_pos[FM1_NKEY];
@@ -70,6 +89,7 @@ void plat_leds(uint32_t buttons, uint32_t keys)
     }
     fm1_led_dim_div = glow_on ? GLOW_DIV : 0u;
 }
+#endif
 
 /* MIDI: Felucca's rings carry 4-byte USB-MIDI event packets, byte 0 = cable / CIN */
 int plat_midi_in(uint32_t *pkt)

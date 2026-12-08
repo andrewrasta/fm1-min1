@@ -8,10 +8,14 @@
 #include "fm1_sys.h"
 #include "fm1_irq.h"
 #include "fm1_guard.h"
+#if BOARD_SMK37
+#include "smk_input.h"
+#else
 #include "fm1_input.h"
+#include "fm1_adc.h"
+#endif
 #include "fm1_timer.h"
 #include "fm1_audio.h"
-#include "fm1_adc.h"
 #include "fm1_lcd_hw.h"
 #include "fm1_flash.h"
 #include "fm1_flash_ok.h"
@@ -42,7 +46,11 @@ static inline int32_t clamp(int32_t v, int32_t lo, int32_t hi) { return v < lo ?
 #endif
 #include "usb.c"
 #ifndef EN_TRS
+#if BOARD_SMK37
+#define EN_TRS 0                  /* PB5 is the SMK-37 LCD SPI1 CLK */
+#else
 #define EN_TRS 1                  /* MIDI IN on the TRS jack */
+#endif
 #endif
 #if EN_TRS
 #include "midi_uart.c"

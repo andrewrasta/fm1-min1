@@ -3,4 +3,6 @@
  * 2026 (mostly AliExpress) a UC25HQ80 (B3 60 14). Both 1 MiB, the same plain SPI NOR commands. Any other answer: RAM
  * only, nothing written, and no update from the running firmware (main_fm1.c). */
 #pragma once
+#ifndef FL_JEDEC_OK
 #define FL_JEDEC_OK(id) ((id) == 0x856014u || (id) == 0xB36014u)
+#endif
